@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#120707">
+<title>TPHCM: Cơn Thịnh Nộ — Mô phỏng</title>
+<style>
+:root{--red:#ff302e;--orange:#ff8a24;--bg:#090707;--panel:#170e0e;--muted:#a99191}
+*{box-sizing:border-box}body{margin:0;color:#fff;background:radial-gradient(ellipse at 50% -10%,#5a1111 0,transparent 48%),linear-gradient(145deg,#090707,#160707 60%,#050505);font-family:Inter,system-ui,Arial,sans-serif;min-height:100vh}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.14;background-image:linear-gradient(#ff4a4a22 1px,transparent 1px),linear-gradient(90deg,#ff4a4a22 1px,transparent 1px);background-size:38px 38px}
+.wrap{max-width:1120px;margin:auto;padding:28px 18px 60px;position:relative}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#ffb3a6;font-size:12px;letter-spacing:2px;text-transform:uppercase}
+.live{border:1px solid #ff493d66;padding:8px 12px;border-radius:99px;color:#ff6258;background:#ff242411}
+h1{font-size:clamp(38px,8vw,78px);line-height:.94;letter-spacing:-3px;margin:42px 0 12px;text-transform:uppercase;text-shadow:0 0 28px #ff241c77}
+h1 span{color:var(--red)}.sub{color:#c5aaaa;max-width:650px;line-height:1.65}
+.warning{margin:26px 0;padding:14px 16px;border-left:3px solid var(--orange);background:#ff8a2412;color:#ffd2a8;font-size:13px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:22px}
+.card{background:linear-gradient(145deg,#241010dd,#100b0bee);border:1px solid #ff4c3a3b;border-radius:16px;padding:18px;min-height:170px;box-shadow:0 12px 34px #0006;transition:.2s}
+.card:hover{transform:translateY(-3px);border-color:#ff5a4d}
+.emoji{font-size:30px}.card h3{margin:10px 0 5px;font-size:17px}.card p{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.5}
+button{border:0;border-radius:9px;padding:11px 14px;font-weight:800;cursor:pointer;color:white;background:linear-gradient(90deg,#a81414,#ff4b28);box-shadow:0 5px 18px #ff2b2433}
+button:active{transform:scale(.98)}button.secondary{background:#342020;border:1px solid #704040;box-shadow:none;color:#ffd6d0}
+.panel{margin-top:22px;padding:20px;border:1px solid #ff4c3a44;border-radius:16px;background:#120b0bee}
+.panel-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.panel h2{margin:0;font-size:18px}
+.status{font-size:11px;color:#ff8e7d;letter-spacing:1.5px}
+.meter{height:9px;border-radius:99px;background:#382020;overflow:hidden;margin:14px 0}.meter>div{height:100%;width:0;background:linear-gradient(90deg,#ff8a24,#ff2929);transition:width .5s}
+.log{min-height:96px;color:#d7baba;font:13px/1.8 ui-monospace,monospace;white-space:pre-wrap}
+.city{margin-top:20px;min-height:170px;border-radius:14px;overflow:hidden;position:relative;background:linear-gradient(#21131b,#41201b 55%,#100c0b);display:flex;align-items:end;justify-content:center;padding:20px}
+.skyline{display:flex;gap:7px;align-items:end;opacity:.85}.tower{width:26px;background:linear-gradient(90deg,#161010,#56312b,#170f0e);border:1px solid #9b4a3822}.tower:nth-child(1){height:55px}.tower:nth-child(2){height:92px}.tower:nth-child(3){height:68px}.tower:nth-child(4){height:120px;width:38px}.tower:nth-child(5){height:78px}.tower:nth-child(6){height:100px}.tower:nth-child(7){height:60px}
+#overlay{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(circle,#ff2a1a22,transparent 65%)}
+footer{text-align:center;color:#806969;font-size:12px;margin-top:26px}
+@keyframes quake{0%,100%{transform:translate(0,0)}10%{transform:translate(-5px,2px)}20%{transform:translate(5px,-2px)}30%{transform:translate(-4px,-3px)}40%{transform:translate(4px,3px)}50%{transform:translate(-3px,1px)}60%{transform:translate(3px,-1px)}70%{transform:translate(-2px,2px)}80%{transform:translate(2px,-2px)}90%{transform:translate(-1px,1px)}}
+.city.quake{animation:quake .12s linear infinite}
+
+body.volcano .city{background:linear-gradient(#260b12,#8e2c13 58%,#190906);box-shadow:inset 0 0 55px #ff4a00aa}
+body.meteor .city:after{content:"☄";position:absolute;top:12px;left:-15%;font-size:54px;color:#fff0b0;text-shadow:0 0 22px #ff6b22;animation:meteorFly 1.8s ease-in-out infinite}
+@keyframes meteorFly{0%{transform:translate(0,-20px) rotate(-25deg);left:-15%;opacity:0}20%{opacity:1}100%{transform:translate(500px,120px) rotate(-25deg);left:80%;opacity:0}}
+body.lightning .city{animation:flash .7s steps(2,end) infinite}
+@keyframes flash{0%,80%,100%{filter:brightness(.8)}82%,88%{filter:brightness(2.6)}}
+body.darkness .city{background:linear-gradient(#020207,#090b18 65%,#050509);filter:brightness(.42) saturate(.7)}
+body.darkness h1{filter:grayscale(1)}
+body.emperor{background:radial-gradient(ellipse at 50% 0%,#725016 0,transparent 58%),#090704}
+body.emperor h1{color:#fff0b1;animation:emperorGlow 1.3s ease-in-out infinite alternate}
+body.emperor h1 span{color:#ffd45e}
+body.emperor .panel{border-color:#d6ad48;box-shadow:0 0 32px #d6ad4833}
+@keyframes emperorGlow{from{text-shadow:0 0 12px #d6a83a}to{text-shadow:0 0 35px #ffe28a,0 0 70px #d6a83a}}
+.city.map3d{background:linear-gradient(#101c36,#263d56 58%,#10151e);perspective:700px}
+.city.map3d .skyline{transform:rotateX(28deg) rotateZ(-7deg) scale(1.25);transform-style:preserve-3d;gap:10px}
+.city.map3d .tower{background:repeating-linear-gradient(0deg,#203d55 0 7px,#89a9bf 8px 9px);box-shadow:8px 10px 0 #101a2a,12px 14px 0 #0a101c}
+.city.map3d:before{content:"TP.HCM · MÔ HÌNH 3D";position:absolute;top:14px;left:16px;color:#d9edff;font:700 11px ui-monospace,monospace;letter-spacing:2px}
+.city.map3d:after{content:"SAIGON RIVER  •  DISTRICT GRID";position:absolute;bottom:10px;right:14px;color:#a9c8dd;font:10px ui-monospace,monospace}
+\n
+body.dragon .city{background:linear-gradient(#061d35,#123b54 58%,#10121b)}
+body.dragon .city:after{content:"🐉";position:absolute;top:18px;left:-20%;font-size:58px;filter:drop-shadow(0 0 18px #6be7ff);animation:dragonFly 5s ease-in-out infinite}
+@keyframes dragonFly{0%{left:-20%;top:25px;transform:scaleX(1)}50%{left:48%;top:5px;transform:scaleX(1.1)}100%{left:110%;top:30px;transform:scaleX(-1)}}
+body.blackhole .city{background:radial-gradient(circle at 50% 32%,#05030b 0 12%,#8d5bcb 13%,#24123d 19%,#090712 42%,#06050b 75%)}
+body.blackhole .city:after{content:"";position:absolute;width:90px;height:90px;top:10px;left:calc(50% - 45px);border:3px solid #b88aff;border-radius:50%;box-shadow:0 0 22px #9b5cff,0 0 50px #6a36aa;animation:blackholeSpin 4s linear infinite}
+@keyframes blackholeSpin{to{transform:rotate(360deg) scale(.82)}}
+body.threeworlds .city{background:linear-gradient(#263b6a 0 32%,#a7c5dc 33% 38%,#66503c 39% 67%,#087c91 68% 100%)}
+body.demon .city{background:radial-gradient(ellipse at 50% 35%,#9e1414,#21080c 55%,#050305)}
+body.demon h1{color:#ffb0a8;text-shadow:0 0 25px #ff2020}
+body.universe .city{background:radial-gradient(ellipse at 25% 25%,#7e53aa 0 2%,transparent 23%),radial-gradient(ellipse at 75% 35%,#2c78a2 0 3%,transparent 24%),radial-gradient(circle at 50% 40%,#1c1640,#060711 70%)}
+body.universe .city:after{content:"✦  ·  ✧   ·  ★   ·  ✦   ·  ✧";position:absolute;inset:18px 0 auto;text-align:center;color:#fff3c4;letter-spacing:8px;font-size:19px;text-shadow:0 0 15px #b6a4ff;animation:starPulse 1.8s ease-in-out infinite alternate}
+@keyframes starPulse{to{opacity:.3;transform:translateY(8px)}}
+body.supreme{background:radial-gradient(ellipse at 50% 0%,#76602b 0,#292047 35%,transparent 65%),#05040a}
+body.supreme h1{color:#fff5cc;animation:supremeGlow 1.1s ease-in-out infinite alternate}
+body.supreme h1 span{color:#ffe18a}
+body.supreme .panel{border-color:#ffe18a;box-shadow:0 0 38px #ffe18a44}
+body.supreme .city{background:radial-gradient(circle at 50% 25%,#fff0b3,#775b2b 18%,#20152d 58%,#09070e);animation:quake .16s linear infinite}
+@keyframes supremeGlow{from{text-shadow:0 0 18px #e4c46b}to{text-shadow:0 0 40px #fff1ad,0 0 85px #d9a83e}}
+\n
+body.nineDragons .city{background:linear-gradient(#061b36,#153d58 58%,#10121b)}
+body.nineDragons .city:after{content:"🐲　🐉　🐲　🐉　🐲　🐉　🐲　🐉　🐲";position:absolute;inset:18px 0 auto;text-align:center;font-size:25px;white-space:nowrap;filter:drop-shadow(0 0 10px #72eaff);animation:dragonOrbit 3s ease-in-out infinite alternate}
+@keyframes dragonOrbit{to{transform:translateY(65px) scale(.86);letter-spacing:-3px}}
+body.galaxyLord .city{background:radial-gradient(ellipse at 50% 45%,#9a75d7 0 2%,#34205d 18%,#10152d 42%,#050711 75%)}
+body.galaxyLord .city:after{content:"✦　·　✧　✦　·　✧　✦";position:absolute;inset:20px 0 auto;text-align:center;color:#fff1b9;font-size:22px;letter-spacing:7px;animation:starPulse 2s ease-in-out infinite alternate}
+body.skyfire .city{background:linear-gradient(#26070b,#c33c16 45%,#ff9b32 70%,#25100a);box-shadow:inset 0 0 65px #ff4a00aa}
+body.skyfire h1{color:#ffd2a0;text-shadow:0 0 35px #ff4a18}
+body.portal .city{background:radial-gradient(ellipse at 50% 40%,#53e4d8 0 2%,#216e88 8%,#25204c 22%,#080a1b 62%)}
+body.portal .city:after{content:"";position:absolute;width:112px;height:112px;left:calc(50% - 56px);top:12px;border:5px double #80fff0;border-radius:50%;box-shadow:0 0 18px #4ffff0,0 0 45px #5e7cff,inset 0 0 24px #62e7ff;animation:portalSpin 4s linear infinite}
+@keyframes portalSpin{to{transform:rotate(360deg) scale(.82)}}
+body.battlefield .city{background:linear-gradient(#241b38 0 30%,#8c4536 52%,#16121c 100%);filter:contrast(1.25) saturate(1.3)}
+body.battlefield .city:after{content:"⚔　✦　⚔　✧　⚔";position:absolute;top:18px;left:0;right:0;text-align:center;color:#ffe2ae;font-size:24px;text-shadow:0 0 16px #ff783e;animation:starPulse 1.2s infinite alternate}
+body.creator{background:radial-gradient(ellipse at 50% 0%,#fff1b3 0,#9b7939 20%,#31214f 50%,transparent 70%),#07060c}
+body.creator h1{color:#fffbe0;animation:creatorGlow 1s ease-in-out infinite alternate}
+body.creator h1 span{color:#ffe38b}
+body.creator .panel{border-color:#fff0a0;box-shadow:0 0 45px #ffe38a55}
+body.creator .city{background:radial-gradient(circle at 50% 25%,#fffbd8,#d9ad55 18%,#513b70 58%,#08070e);animation:quake .18s linear infinite}
+@keyframes creatorGlow{from{text-shadow:0 0 20px #ffe18a}to{text-shadow:0 0 48px #fff,0 0 90px #ffdc70}}
+\nbody.godmode{background:radial-gradient(ellipse at 50% 0%,#542080 0,transparent 58%),#050208}
+body.godmode h1{color:#f4eaff;animation:godPulse 1.2s ease-in-out infinite alternate}
+body.godmode h1 span{color:#d3a6ff}
+body.godmode .city{animation:quake .13s linear infinite;filter:contrast(1.5) saturate(1.7)}
+body.godmode .panel{border-color:#b58cff;box-shadow:0 0 32px #9d5cff33}
+@keyframes godPulse{from{text-shadow:0 0 15px #a64cff}to{text-shadow:0 0 35px #c08aff,0 0 75px #7b2cff}}
+body.apocalypse{background:radial-gradient(ellipse at 50% 0%,#74100b 0,transparent 55%),#050303}
+body.apocalypse h1{animation:doomPulse 1s ease-in-out infinite alternate}
+body.apocalypse .city{animation:quake .16s linear infinite;filter:contrast(1.3) saturate(1.5)}
+@keyframes doomPulse{from{text-shadow:0 0 12px #ff241c}to{text-shadow:0 0 42px #ff241c,0 0 70px #ff8a24}}
+@media(max-width:600px){.wrap{padding-top:18px}h1{margin-top:34px}.panel-head{align-items:flex-start;flex-direction:column}}
+
+/* SIX NEW MYTHIC VISUAL MODES — local, fictional effects only */
+body.dragonCourt .city{background:linear-gradient(#06152f,#17496b 55%,#10121b)}
+body.dragonCourt .city:after{content:"🐉　🐲　🐉　🐲　🐉　🐲　🐉　🐲";position:absolute;top:18px;left:0;right:0;text-align:center;font-size:27px;white-space:nowrap;filter:drop-shadow(0 0 13px #76eaff);animation:dragonCourtFlight 3.8s ease-in-out infinite alternate}
+@keyframes dragonCourtFlight{to{transform:translateY(75px) scale(.88);letter-spacing:3px}}
+body.timeReverse .city{background:repeating-radial-gradient(circle at 50% 40%,#263c73 0 5px,#11152e 8px 18px,#39265f 22px 25px);animation:timeReverseSpin 8s linear infinite}
+body.timeReverse .city:after{content:"⏳  ◀  THỜI KHÔNG ĐẢO NGƯỢC  ◀  ⏳";position:absolute;inset:22px 0 auto;text-align:center;color:#d9e6ff;font:700 12px ui-monospace,monospace;letter-spacing:2px;text-shadow:0 0 12px #8daaff}
+@keyframes timeReverseSpin{to{filter:hue-rotate(-90deg);background-position:80px 40px}}
+body.hellfire .city{background:radial-gradient(ellipse at 50% 100%,#ffe17a 0,#d74716 24%,#5d1020 58%,#120711 100%);box-shadow:inset 0 0 75px #ff4b18cc}
+body.hellfire .city:after{content:"🔥　🔥　🔥　🔥　🔥";position:absolute;top:17px;left:0;right:0;text-align:center;font-size:30px;filter:drop-shadow(0 0 15px #ff6a22);animation:hellfirePulse .7s ease-in-out infinite alternate}
+@keyframes hellfirePulse{to{transform:translateY(15px) scale(1.13);opacity:.65}}
+body.chaos .city{background:conic-gradient(from 0deg at 50% 45%,#f2a33a,#542c91,#071d4a,#b02e4b,#f2a33a);animation:chaosSpin 5s linear infinite}
+body.chaos .city:after{content:"";position:absolute;width:130px;height:130px;left:calc(50% - 65px);top:8px;border:8px double #e7d5ff;border-radius:50%;box-shadow:0 0 24px #a68bff,inset 0 0 25px #fff;animation:chaosVortex 2s ease-in-out infinite alternate}
+@keyframes chaosSpin{to{filter:hue-rotate(360deg)}}@keyframes chaosVortex{to{transform:rotate(180deg) scale(.68);border-radius:38%}}
+body.heavenPalace .city{background:linear-gradient(#111c43 0%,#5c5b9b 48%,#e7b96c 70%,#20172e 100%)}
+body.heavenPalace .city:after{content:"🏯　☁️　🏯　☁️　🏯";position:absolute;top:12px;left:0;right:0;text-align:center;font-size:35px;filter:drop-shadow(0 0 18px #fff0b8);animation:palaceFloat 3s ease-in-out infinite alternate}
+@keyframes palaceFloat{to{transform:translateY(17px);filter:drop-shadow(0 0 25px #fff)}}
+body.infinityCreator{background:radial-gradient(ellipse at 50% 0%,#fff 0,#ffeaa1 12%,#9c70ce 32%,#15102d 68%,#03030a)}
+body.infinityCreator h1{color:#fffde9;animation:infinityGlow 1s ease-in-out infinite alternate}
+body.infinityCreator h1 span{color:#ffe48b}
+body.infinityCreator .panel{border-color:#fff0a8;box-shadow:0 0 45px #ffeaa055}
+body.infinityCreator .city{background:radial-gradient(circle at 50% 30%,#fff 0,#fff0b2 8%,#b89be8 20%,#39265e 48%,#070713 78%);box-shadow:inset 0 0 70px #fff7c9;animation:infinityPulse 2s ease-in-out infinite alternate}
+body.infinityCreator .city:after{content:"✧　👑　✦　∞　✦　👑　✧";position:absolute;inset:23px 0 auto;text-align:center;color:#fffbe0;font-size:25px;text-shadow:0 0 22px #fff}
+@keyframes infinityGlow{to{text-shadow:0 0 28px #fff,0 0 65px #ffe18a,0 0 100px #a98aff}}
+@keyframes infinityPulse{to{filter:brightness(1.35) saturate(1.25)}}
+
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top"><span>⚠ Phòng điều khiển giả lập</span><span class="live">● SIMULATION MODE</span></div>
+  <h1>Cơn thịnh nộ<br><span>TP.HCM</span></h1>
+  <p class="sub">Bảng điều khiển hiệu ứng thiên tai giả tưởng. Kích hoạt bão, mưa, gió, lũ và lửa để xem thành phố trong một kịch bản điện ảnh hư cấu.</p>
+  <div class="warning">⚠ Đây chỉ là mô phỏng giao diện giải trí chạy ngay trên trình duyệt. Không kết nối thiết bị, hệ thống cảnh báo, hạ tầng hay điều khiển thiên tai ngoài đời thực.</div>
+  <section class="grid" aria-label="Hiệu ứng mô phỏng">
+    <article class="card"><div class="emoji">🌀</div><h3>BÃO CUỒNG PHONG</h3><p>Mây đen kéo đến, hiệu ứng xoáy bão bao phủ bầu trời.</p><button onclick="activate('Bão cuồng phong','Gió xoáy và mây giông đang được dựng trong mô phỏng.')">KÍCH HOẠT</button></article>
+    <article class="card"><div class="emoji">🌧️</div><h3>MƯA TRÚT NƯỚC</h3><p>Màn mưa dày đặc cùng tiếng sấm tưởng tượng.</p><button onclick="activate('Mưa trút nước','Hiệu ứng mưa lớn đã bắt đầu trong mô phỏng.')">KÍCH HOẠT</button></article>
+    <article class="card"><div class="emoji">💨</div><h3>GIÓ GIẬT</h3><p>Những luồng gió mạnh làm khung cảnh rung chuyển.</p><button onclick="activate('Gió giật','Hiệu ứng gió giật đang làm rung khung cảnh.')">KÍCH HOẠT</button></article>
+    <article class="card"><div class="emoji">🌊</div><h3>ĐẠI HỒNG THỦY</h3><p>Mực nước giả lập dâng cao trên bản đồ tưởng tượng.</p><button onclick="activate('Đại hồng thủy','Mực nước giả lập đang dâng lên.')">KÍCH HOẠT</button></article>
+    <article class="card"><div class="emoji">🌍</div><h3>ĐỘNG ĐẤT</h3><p>Mặt đất rung chuyển với hiệu ứng địa chấn điện ảnh trong mô phỏng.</p><button onclick="activate('Động đất','Hiệu ứng rung chấn địa chấn đang chạy trong mô phỏng.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#b58cff;box-shadow:0 0 28px #9d5cff33"><div class="emoji">👑</div><h3>THẦN HỦY DIỆT</h3><p>Chế độ tối thượng: ánh hào quang, rung chấn và toàn bộ hiệu ứng tận thế giả tưởng.</p><button onclick="godMode()">KÍCH HOẠT THẦN HỦY DIỆT</button></article>
+    <article class="card" style="border-color:#ff8a24;box-shadow:0 0 26px #ff3b2422"><div class="emoji">☄️</div><h3>CHẾ ĐỘ TẬN THẾ</h3><p>Kích hoạt chuỗi hiệu ứng bão, mưa, gió, lũ, lửa và động đất cùng lúc.</p><button onclick="apocalypse()">KÍCH HOẠT TẬN THẾ</button></article>
+    <article class="card"><div class="emoji">🌋</div><h3>HỎA DIỆM THẦN</h3><p>Núi lửa giả tưởng phun trào, dung nham phát sáng trên đường chân trời.</p><button onclick="specialMode('volcano','HỎA DIỆM THẦN','Núi lửa giả tưởng đang phun trào trên đường chân trời.')">KÍCH HOẠT</button></article>
+    <article class="card"><div class="emoji">☄️</div><h3>THIÊN THẠCH DIỆT THẾ</h3><p>Thiên thạch phát sáng lướt qua bầu trời điện ảnh.</p><button onclick="specialMode('meteor','THIÊN THẠCH DIỆT THẾ','Thiên thạch giả tưởng đang băng qua bầu trời.')">KÍCH HOẠT</button></article>
+    <article class="card"><div class="emoji">⚡</div><h3>LÔI THẦN</h3><p>Chớp sáng liên hoàn và hiệu ứng sấm sét hư cấu.</p><button onclick="specialMode('lightning','LÔI THẦN','Sấm sét giả tưởng đang lóe sáng liên hoàn.')">KÍCH HOẠT</button></article>
+    <article class="card"><div class="emoji">🌑</div><h3>BÓNG TỐI VĨNH HẰNG</h3><p>Bầu trời chuyển đen với ánh trăng đỏ huyền bí.</p><button onclick="specialMode('darkness','BÓNG TỐI VĨNH HẰNG','Bầu trời giả lập đã chuyển sang màn đêm.')">KÍCH HOẠT</button></article>
+    <article class="card"><div class="emoji">🗺️</div><h3>BẢN ĐỒ TPHCM 3D</h3><p>Chuyển khung cảnh thành mô hình thành phố 3D cách điệu.</p><button onclick="show3DMap()">MỞ BẢN ĐỒ 3D</button></article>
+    <article class="card" style="border-color:#e8c56b;box-shadow:0 0 28px #d6a83a22"><div class="emoji">🏆</div><h3>ĐẠI ĐẾ TỐI CAO</h3><p>Cấp quyền năng tối thượng với hào quang vàng và hiệu ứng hoàng đế.</p><button onclick="emperorMode()">KÍCH HOẠT ĐẠI ĐẾ</button></article>
+    <article class="card" style="border-color:#63d7ff"><div class="emoji">🐉</div><h3>LONG THẦN GIÁNG THẾ</h3><p>Rồng thần phát sáng lượn qua bầu trời giả tưởng.</p><button onclick="cosmicMode('dragon','LONG THẦN GIÁNG THẾ','Rồng thần đã xuất hiện trên bầu trời mô phỏng.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#956bff"><div class="emoji">🌌</div><h3>KHÔNG GIAN SỤP ĐỔ</h3><p>Hố đen và trường sao tạo hiệu ứng vũ trụ huyền ảo.</p><button onclick="cosmicMode('blackhole','KHÔNG GIAN SỤP ĐỔ','Hố đen giả tưởng đang xoáy giữa không gian.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#45c8d0"><div class="emoji">🔱</div><h3>TAM GIỚI ĐẠI LOẠN</h3><p>Ba tầng trời, đất và biển chuyển động trong cảnh giả tưởng.</p><button onclick="cosmicMode('threeworlds','TAM GIỚI ĐẠI LOẠN','Hiệu ứng trời, đất và biển đồng loạt xuất hiện.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#ff4545"><div class="emoji">👹</div><h3>MA VƯƠNG THỨC TỈNH</h3><p>Hào quang đỏ đen và bóng tối ma mị.</p><button onclick="cosmicMode('demon','MA VƯƠNG THỨC TỈNH','Ma vương giả tưởng đã thức tỉnh với hào quang đỏ đen.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#a98cff"><div class="emoji">🌠</div><h3>VŨ TRỤ DIỆT THẾ</h3><p>Thiên hà xoay, sao băng và ánh sáng vũ trụ.</p><button onclick="cosmicMode('universe','VŨ TRỤ DIỆT THẾ','Thiên hà và sao băng đang tỏa sáng trong mô phỏng.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#ffe18a;box-shadow:0 0 28px #ffe18a33"><div class="emoji">👑</div><h3>CHÍ TÔN VÔ THƯỢNG</h3><p>Cấp quyền năng tối thượng với hào quang bạch kim và vàng.</p><button onclick="supremeMode()">KÍCH HOẠT CHÍ TÔN</button></article>
+    <article class="card" style="border-color:#65dcff"><div class="emoji">🐲</div><h3>CỬU LONG THẦN</h3><p>Chín rồng thần phát sáng bay vòng quanh thành phố giả lập.</p><button onclick="mythMode('nineDragons','CỬU LONG THẦN','Chín rồng thần đang bay quanh thành phố mô phỏng.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#9c83ff"><div class="emoji">🪐</div><h3>THIÊN HÀ CHI CHỦ</h3><p>Thiên hà xoay chuyển cùng luồng sáng vũ trụ.</p><button onclick="mythMode('galaxyLord','THIÊN HÀ CHI CHỦ','Thiên hà giả tưởng đang xoay chuyển theo lệnh.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#ff7a32"><div class="emoji">🔥</div><h3>PHẦN THIÊN CHI NỘ</h3><p>Bầu trời rực sắc cam đỏ trong hiệu ứng điện ảnh.</p><button onclick="mythMode('skyfire','PHẦN THIÊN CHI NỘ','Bầu trời giả tưởng bừng sáng như biển lửa.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#4ed7c4"><div class="emoji">🌀</div><h3>CỔNG KHÔNG GIAN</h3><p>Cổng dịch chuyển đa vũ trụ mở ra giữa khung cảnh.</p><button onclick="mythMode('portal','CỔNG KHÔNG GIAN','Cổng dịch chuyển đa vũ trụ đã mở trong mô phỏng.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#d8b57a"><div class="emoji">⚔️</div><h3>CHIẾN TRƯỜNG TAM GIỚI</h3><p>Chiến trường thần thoại với ánh sáng và bóng tối đối lập.</p><button onclick="mythMode('battlefield','CHIẾN TRƯỜNG TAM GIỚI','Chiến trường thần thoại giả tưởng đã hiện ra.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#fff0a0;box-shadow:0 0 30px #fff0a033"><div class="emoji">👑</div><h3>SÁNG THẾ CHÍ TÔN</h3><p>Cấp quyền năng sáng thế với hào quang vàng trắng rực rỡ.</p><button onclick="creatorMode()">KÍCH HOẠT SÁNG THẾ</button></article>
+    <article class="card"><div class="emoji">🔥</div><h3>BIỂN LỬA HƯ CẤU</h3><p>Ánh đỏ và hiệu ứng lửa điện ảnh, không có cháy thật.</p><button onclick="activate('Biển lửa hư cấu','Ánh lửa điện ảnh đang thắp sáng bầu trời.')">KÍCH HOẠT</button></article>
+
+    <article class="card" style="border-color:#69dfff"><div class="emoji">🐉</div><h3>VẠN LONG TRIỀU BÁI</h3><p>Hàng vạn rồng thần xuất hiện, bay lượn trên bầu trời giả tưởng.</p><button onclick="newMythMode('dragonCourt','VẠN LONG TRIỀU BÁI','Vạn long thần đã xuất hiện trong bầu trời mô phỏng.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#9ebaff"><div class="emoji">🌌</div><h3>THỜI KHÔNG ĐẢO NGƯỢC</h3><p>Không gian xoay chuyển với hiệu ứng thời gian đảo chiều.</p><button onclick="newMythMode('timeReverse','THỜI KHÔNG ĐẢO NGƯỢC','Hiệu ứng thời không đảo ngược đã bắt đầu.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#ff743d"><div class="emoji">🔥</div><h3>CỬU U NGHIỆP HỎA</h3><p>Biển lửa huyền bí bao phủ khung cảnh điện ảnh.</p><button onclick="newMythMode('hellfire','CỬU U NGHIỆP HỎA','Cửu U nghiệp hỏa bừng sáng trong cảnh mô phỏng.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#bd9aff"><div class="emoji">🌪️</div><h3>HỖN ĐỘN CHI THẦN</h3><p>Vòng xoáy năng lượng hỗn độn chuyển động đa sắc.</p><button onclick="newMythMode('chaos','HỖN ĐỘN CHI THẦN','Vòng xoáy hỗn độn đã thức tỉnh trong mô phỏng.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#f3d18a"><div class="emoji">🏯</div><h3>THIÊN CUNG GIÁNG LÂM</h3><p>Cung điện thần tiên lơ lửng giữa tầng mây rực sáng.</p><button onclick="newMythMode('heavenPalace','THIÊN CUNG GIÁNG LÂM','Thiên cung đã giáng lâm trên bầu trời giả tưởng.')">KÍCH HOẠT</button></article>
+    <article class="card" style="border-color:#fff0a8;box-shadow:0 0 28px #fff0a822"><div class="emoji">👑</div><h3>VÔ CỰC SÁNG THẾ</h3><p>Cảnh giới tối cao với hào quang vô cực vàng trắng và tím thiên giới.</p><button onclick="infinityCreatorMode()">KÍCH HOẠT VÔ CỰC</button></article>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>TRẠNG THÁI MÔ PHỎNG</h2><span class="status" id="state">● ĐANG CHỜ LỆNH</span></div>
+    <div class="meter"><div id="bar"></div></div>
+    <div class="city"><div id="overlay"></div><div class="skyline"><i class="tower"></i><i class="tower"></i><i class="tower"></i><i class="tower"></i><i class="tower"></i><i class="tower"></i><i class="tower"></i></div></div>
+    <div class="log" id="log">[SYSTEM] Mô phỏng đã sẵn sàng.
+[INFO] Chọn một hiệu ứng để bắt đầu.</div>
+    <button class="secondary" onclick="resetSim()">↺ ĐẶT LẠI HỆ THỐNG</button>
+  </section>
+  <footer>FICTIONAL DISASTER SIMULATOR · Không dùng cho mục đích điều khiển ngoài đời thực</footer>
+</main>
+<script>
+let level=0;
+function activate(name,message){
+  if(name==='Động đất'){
+    document.querySelector('.city').classList.remove('quake');
+    void document.querySelector('.city').offsetWidth;
+    document.querySelector('.city').classList.add('quake');
+    setTimeout(()=>document.querySelector('.city').classList.remove('quake'),1200);
+  }
+  level=Math.min(100,level+20);
+  document.getElementById('state').textContent='● '+name.toUpperCase();
+  document.getElementById('bar').style.width=level+'%';
+  document.getElementById('overlay').style.opacity=String(.18+level/140);
+  const log=document.getElementById('log');
+  log.textContent+='\\n['+new Date().toLocaleTimeString('vi-VN')+'] '+message+'\\n[SIM] Cường độ hiệu ứng: '+level+'%.';
+}
+
+
+
+function clearMythModes(){
+  document.body.classList.remove('apocalypse','godmode','emperor','supreme','creator');
+  document.querySelector('.city').classList.remove('quake','volcano','meteor','lightning','darkness','map3d','dragon','blackhole','threeworlds','demon','universe','nineDragons','galaxyLord','skyfire','portal','battlefield');
+}
+function mythMode(kind,name,message){
+  clearMythModes();
+  document.querySelector('.city').classList.add(kind);
+  level=Math.min(100,level+20);
+  document.getElementById('state').textContent='● '+name;
+  document.getElementById('bar').style.width=level+'%';
+  document.getElementById('overlay').style.opacity=kind==='skyfire'?'.85':'.5';
+  document.getElementById('log').textContent+='\\n['+new Date().toLocaleTimeString('vi-VN')+'] '+message+'\\n[SIM] '+name+' đang hoạt động.';
+}
+function creatorMode(){
+  clearMythModes();
+  document.body.classList.add('creator');
+  level=100;
+  document.getElementById('state').textContent='👑 SÁNG THẾ CHÍ TÔN ĐÃ GIÁNG LÂM';
+  document.getElementById('bar').style.width='100%';
+  document.getElementById('overlay').style.opacity='1';
+  document.getElementById('log').textContent+='\\n['+new Date().toLocaleTimeString('vi-VN')+'] 👑 SÁNG THẾ CHÍ TÔN ĐÃ KÍCH HOẠT.\\n[SIM] Hào quang sáng thế vàng trắng đạt 100%.';
+}
+
+function clearSceneModes(){
+  document.body.classList.remove('apocalypse','godmode','emperor','supreme','creator');
+  document.querySelector('.city').classList.remove('quake','volcano','meteor','lightning','darkness','map3d','dragon','blackhole','threeworlds','demon','universe','nineDragons','galaxyLord','skyfire','portal','battlefield');
+}
+function cosmicMode(kind,name,message){
+  clearSceneModes();
+  document.querySelector('.city').classList.add(kind);
+  level=Math.min(100,level+25);
+  document.getElementById('state').textContent='● '+name;
+  document.getElementById('bar').style.width=level+'%';
+  document.getElementById('overlay').style.opacity=kind==='demon'?'.85':'.45';
+  document.getElementById('log').textContent+='\\n['+new Date().toLocaleTimeString('vi-VN')+'] '+message+'\\n[SIM] Hiệu ứng '+name+' đang hoạt động.';
+}
+function supremeMode(){
+  clearSceneModes();
+  document.body.classList.add('supreme');
+  level=100;
+  document.getElementById('state').textContent='👑 CHÍ TÔN VÔ THƯỢNG ĐÃ GIÁNG LÂM';
+  document.getElementById('bar').style.width='100%';
+  document.getElementById('overlay').style.opacity='1';
+  document.getElementById('log').textContent+='\\n['+new Date().toLocaleTimeString('vi-VN')+'] 👑 CHÍ TÔN VÔ THƯỢNG ĐÃ KÍCH HOẠT.\\n[SIM] Hào quang bạch kim và vàng đạt 100%.';
+}
+
+function specialMode(kind,name,message){
+  const city=document.querySelector('.city');
+  ['volcano','meteor','lightning','darkness','map3d'].forEach(c=>city.classList.remove(c));
+  document.body.classList.remove('apocalypse','godmode','emperor');
+  city.classList.add(kind);
+  if(kind==='meteor'||kind==='lightning') city.classList.add('quake');
+  level=Math.min(100,level+25);
+  document.getElementById('state').textContent='● '+name;
+  document.getElementById('bar').style.width=level+'%';
+  document.getElementById('overlay').style.opacity=kind==='darkness'?'.75':'.45';
+  document.getElementById('log').textContent+='\\n['+new Date().toLocaleTimeString('vi-VN')+'] '+message+'\\n[SIM] Hiệu ứng '+name+' đang chạy.';
+}
+function show3DMap(){
+  const city=document.querySelector('.city');
+  ['volcano','meteor','lightning','darkness'].forEach(c=>city.classList.remove(c));
+  document.body.classList.remove('apocalypse','godmode','emperor');
+  city.classList.remove('quake');
+  city.classList.add('map3d');
+  document.getElementById('state').textContent='● BẢN ĐỒ TPHCM 3D';
+  document.getElementById('bar').style.width='35%';
+  document.getElementById('overlay').style.opacity='0';
+  document.getElementById('log').textContent+='\\n['+new Date().toLocaleTimeString('vi-VN')+'] Đã mở mô hình thành phố 3D cách điệu.\\n[INFO] Đây là hình minh họa, không phải bản đồ địa lý chính xác.';
+}
+function emperorMode(){
+  const city=document.querySelector('.city');
+  ['volcano','meteor','lightning','darkness','map3d'].forEach(c=>city.classList.remove(c));
+  document.body.classList.remove('apocalypse','godmode');
+  document.body.classList.add('emperor');
+  city.classList.add('quake');
+  level=100;
+  document.getElementById('state').textContent='🏆 ĐẠI ĐẾ TỐI CAO ĐÃ GIÁNG LÂM';
+  document.getElementById('bar').style.width='100%';
+  document.getElementById('overlay').style.opacity='1';
+  document.getElementById('log').textContent+='\\n['+new Date().toLocaleTimeString('vi-VN')+'] 🏆 ĐẠI ĐẾ TỐI CAO ĐÃ KÍCH HOẠT.\\n[SIM] Hào quang hoàng kim và hiệu ứng quyền năng tối thượng: 100%.';
+}
+
+function godMode(){
+  document.body.classList.remove('apocalypse');
+  document.body.classList.add('godmode');
+  document.querySelector('.city').classList.remove('quake');
+  void document.querySelector('.city').offsetWidth;
+  document.querySelector('.city').classList.add('quake');
+  level=100;
+  document.getElementById('state').textContent='👑 THẦN HỦY DIỆT ĐÃ THỨC TỈNH';
+  document.getElementById('bar').style.width='100%';
+  document.getElementById('overlay').style.opacity='1';
+  document.getElementById('log').textContent+='\\n['+new Date().toLocaleTimeString('vi-VN')+'] 👑 THẦN HỦY DIỆT ĐÃ ĐƯỢC KÍCH HOẠT.\\n[SIM] Toàn bộ hiệu ứng thiên tai giả tưởng đồng loạt vận hành.\\n[SIM] Hào quang quyền năng tối thượng: 100%.';
+}
+function apocalypse(){
+  document.body.classList.add('apocalypse');
+  level=100;
+  document.getElementById('state').textContent='● CHẾ ĐỘ TẬN THẾ ĐANG HOẠT ĐỘNG';
+  document.getElementById('bar').style.width='100%';
+  document.getElementById('overlay').style.opacity='0.9';
+  document.getElementById('log').textContent+='\\n['+new Date().toLocaleTimeString('vi-VN')+'] ☄️ KÍCH HOẠT CHẾ ĐỘ TẬN THẾ.\\n[SIM] Bão • Mưa • Gió • Lũ • Lửa • Động đất: ĐANG MÔ PHỎNG.\\n[SIM] Toàn cảnh tận thế giả tưởng đã bắt đầu.';
+}
+
+const newMythClasses=['dragonCourt','timeReverse','hellfire','chaos','heavenPalace'];
+function clearNewMythModes(){document.body.classList.remove(...newMythClasses,'infinityCreator');}
+function newMythMode(kind,name,message){
+  clearNewMythModes();
+  document.body.classList.add(kind);
+  level=Math.min(100,level+25);
+  document.getElementById('state').textContent='● '+name;
+  document.getElementById('bar').style.width=level+'%';
+  document.getElementById('overlay').style.opacity=kind==='hellfire'?'.9':'.55';
+  document.getElementById('log').textContent+='\n['+new Date().toLocaleTimeString('vi-VN')+'] '+message+'\n[SIM] Hiệu ứng '+name+' đang hoạt động.';
+}
+function infinityCreatorMode(){
+  clearNewMythModes();
+  document.body.classList.add('infinityCreator');
+  level=100;
+  document.getElementById('state').textContent='👑 VÔ CỰC SÁNG THẾ ĐÃ GIÁNG LÂM';
+  document.getElementById('bar').style.width='100%';
+  document.getElementById('overlay').style.opacity='1';
+  document.getElementById('log').textContent+='\n['+new Date().toLocaleTimeString('vi-VN')+'] 👑 VÔ CỰC SÁNG THẾ ĐÃ KÍCH HOẠT.\n[SIM] Cảnh giới vô cực đạt 100% trong mô phỏng.';
+}
+
+function resetSim(){
+  clearNewMythModes();
+  document.body.classList.remove('apocalypse','godmode','emperor','supreme','creator');
+  document.querySelector('.city').classList.remove('quake');
+  level=0;
+  document.getElementById('state').textContent='● ĐANG CHỜ LỆNH';
+  document.getElementById('bar').style.width='0%';
+  document.getElementById('overlay').style.opacity='0';
+  document.getElementById('log').textContent='[SYSTEM] Đã đặt lại mô phỏng.\\n[INFO] Chọn một hiệu ứng để bắt đầu.';
+}
+</script>
+</body>
+</html>
